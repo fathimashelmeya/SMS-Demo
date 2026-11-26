@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+  <head>
+    <title>SMS Alert Dashboard</title>
+  </head>
+  <body>
+    <h1>📩 SMS Alert Dashboard</h1>
+    <div id="messages">Waiting for SMS...</div>
+
+    <script>
+      async function loadMessages() {
+        const response = await fetch("/messages");
+        const messages = await response.json();
+
+        document.getElementById("messages").innerHTML =
+          messages
+            .map(
+              (sms) => `
+                    <div>
+                        <p><b>Message:</b> ${sms.message}</p>
+                        <p><b>Received:</b> ${sms.receivedAt}</p>
+                        <hr>
+                    </div>
+                `,
+            )
+            .join("") || "No messages received yet.";
+      }
+
+      loadMessages();
+      setInterval(loadMessages, 3000);
+    </script>
+  </body>
+</html>
