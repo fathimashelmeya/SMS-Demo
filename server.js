@@ -1,35 +1,37 @@
 const express = require('express');
 const app = express();
 
-// Middleware to parse incoming JSON and form data from the SMS app
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static('public')); // Serves your index.html
+app.use(express.static('public'));
 
-// Temporary storage in memory (resets if server restarts)
 let messages = [];
 
-// 1. Webhook endpoint: Paste THIS URL into your SMS Forwarder app
 app.post('/sms-webhook', (req, res) => {
-  console.log('Incoming SMS payload:', req.body); // Check your server logs to see exact field names!
+  // Handle case where payload arrives as a stringified JSON key
+  let payload = req.body;
+  if (typeof payload === 'object' && Object.keys(payload).length === 1 && Object.values(payload)[0] === '') {
+    try {
+      payload = JSON.parse(Object.keys(payload)[0]);
+    } catch (e) {}
+  }
 
-  // Different SMS forwarder apps use different field names (text, message, body, msg, etc.)
-  const sender = req.body.from || req.body.sender || req.body.number || 'Unknown';
-  const text = req.body.message || req.body.text || req.body.body || req.body.msg || JSON.stringify(req.body);
+  // Extract only the SMS content and sender number
+  const sender = payload.number || payload.from || payload.sender || 'SMS';
+  const text = payload.content || payload.message || payload.text || payload.body || 'Empty message';
 
   messages.unshift({
+    id: Date.now(),
     sender,
     text,
-    time: new Date().toLocaleTimeString()
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   });
 
-  // Keep only the latest 20 messages
   if (messages.length > 20) messages.pop();
 
   res.status(200).send('OK');
 });
 
-// 2. Endpoint for your HTML page to fetch messages
 app.get('/messages', (req, res) => {
   res.json(messages);
 });
