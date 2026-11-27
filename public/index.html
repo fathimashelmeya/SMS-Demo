@@ -1,33 +1,34 @@
-<!doctype html>
+<!DOCTYPE html>
 <html>
-  <head>
-    <title>SMS Alert Dashboard</title>
-  </head>
-  <body>
-    <h1>📩 SMS Alert Dashboard</h1>
-    <div id="messages">Waiting for SMS...</div>
+<head>
+  <title>Live SMS Feed</title>
+</head>
+<body>
+  <h2>Incoming SMS Messages</h2>
+  <div id="sms-list">Waiting for messages...</div>
 
-    <script>
-      async function loadMessages() {
-        const response = await fetch("/messages");
-        const messages = await response.json();
+  <script>
+    async function loadMessages() {
+      const response = await fetch('/messages');
+      const data = await response.json();
+      const container = document.getElementById('sms-list');
 
-        document.getElementById("messages").innerHTML =
-          messages
-            .map(
-              (sms) => `
-                    <div>
-                        <p><b>Message:</b> ${sms.message}</p>
-                        <p><b>Received:</b> ${sms.receivedAt}</p>
-                        <hr>
-                    </div>
-                `,
-            )
-            .join("") || "No messages received yet.";
+      if (data.length === 0) {
+        container.innerHTML = '<p>No messages received yet.</p>';
+        return;
       }
 
-      loadMessages();
-      setInterval(loadMessages, 3000);
-    </script>
-  </body>
+      container.innerHTML = data.map(msg => `
+        <div style="border: 1px solid #ccc; padding: 10px; margin-bottom: 8px;">
+          <strong>From:</strong> ${msg.sender} <small>(${msg.time})</small><br>
+          <p>${msg.text}</p>
+        </div>
+      `).join('');
+    }
+
+    // Refresh messages every 3 seconds
+    setInterval(loadMessages, 3000);
+    loadMessages();
+  </script>
+</body>
 </html>
