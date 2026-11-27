@@ -1,35 +1,38 @@
-const express = require("express");
-
+const express = require('express');
 const app = express();
 
+// Middleware to parse incoming JSON and form data from the SMS app
 app.use(express.json());
-app.use(express.static("public"));
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('public')); // Serves your index.html
 
+// Temporary storage in memory (resets if server restarts)
 let messages = [];
 
-app.post("/receive-sms", (req, res) => {
-  const { message } = req.body;
+// 1. Webhook endpoint: Paste THIS URL into your SMS Forwarder app
+app.post('/sms-webhook', (req, res) => {
+  console.log('Incoming SMS payload:', req.body); // Check your server logs to see exact field names!
 
-  if (!message) {
-    return res.status(400).json({ error: "Message is required" });
-  }
+  // Different SMS forwarder apps use different field names (text, message, body, msg, etc.)
+  const sender = req.body.from || req.body.sender || req.body.number || 'Unknown';
+  const text = req.body.message || req.body.text || req.body.body || req.body.msg || JSON.stringify(req.body);
 
-  const sms = {
-    message: message,
-    receivedAt: new Date().toLocaleString(),
-  };
+  messages.unshift({
+    sender,
+    text,
+    time: new Date().toLocaleTimeString()
+  });
 
-  messages.unshift(sms);
+  // Keep only the latest 20 messages
+  if (messages.length > 20) messages.pop();
 
-  res.json({ success: true, sms });
+  res.status(200).send('OK');
 });
 
-app.get("/messages", (req, res) => {
+// 2. Endpoint for your HTML page to fetch messages
+app.get('/messages', (req, res) => {
   res.json(messages);
 });
 
 const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
